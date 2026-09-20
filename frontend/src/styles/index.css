@@ -1,0 +1,236 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   ConceptLens AI — Premium Design System
+   Depth-based surface hierarchy. Atmospheric but restrained.
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+
+  /* Depth levels */
+  --bg-app:      #070710;
+  --bg-surface:  #0d0d18;
+  --bg-elevated: #12121f;
+  --bg-raised:   #191929;
+  --bg-overlay:  #1e1e30;
+
+  /* Text hierarchy */
+  --text-primary:   #f0f0f6;
+  --text-secondary: #9898b4;
+  --text-tertiary:  #55556e;
+
+  /* Borders */
+  --border-hairline: rgba(255, 255, 255, 0.055);
+  --border-subtle:   rgba(255, 255, 255, 0.09);
+  --border-focus:    rgba(99, 102, 241, 0.55);
+
+  /* Accents */
+  --indigo:  #6366f1;
+  --cyan:    #06b6d4;
+  --violet:  #8b5cf6;
+  --emerald: #10b981;
+  --amber:   #f59e0b;
+  --red:     #ef4444;
+}
+
+/* ============================================================
+   Base reset
+   ============================================================ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  background-image:
+    radial-gradient(ellipse 90% 60% at 15% -15%,  rgba(99, 102, 241, 0.07) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 50% at 88%  110%, rgba(6, 182, 212, 0.05) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 40% at 50%   50%, rgba(139, 92, 246, 0.03) 0%, transparent 70%);
+  background-attachment: fixed;
+  background-size: cover;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* ============================================================
+   Executive Ambient Cards & Micro Highlights
+   ============================================================ */
+
+.ambient-card {
+  position: relative;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+.ambient-card:hover {
+  border-color: var(--border-subtle);
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.5), 0 0 20px -4px rgba(99, 102, 241, 0.08);
+}
+
+.glow-border-indigo {
+  box-shadow: 0 0 12px -2px rgba(99, 102, 241, 0.3);
+}
+
+.glow-border-emerald {
+  box-shadow: 0 0 12px -2px rgba(16, 185, 129, 0.3);
+}
+
+.glow-border-amber {
+  box-shadow: 0 0 12px -2px rgba(245, 158, 11, 0.3);
+}
+
+/* ============================================================
+   Focus
+   ============================================================ */
+
+*:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ============================================================
+   Scrollbar — hairline, invisible until hover
+   ============================================================ */
+
+::-webkit-scrollbar            { width: 4px; height: 4px; }
+::-webkit-scrollbar-track      { background: transparent; }
+::-webkit-scrollbar-thumb      { background: rgba(255,255,255,0.07); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover{ background: rgba(99,102,241,0.4); }
+
+/* ============================================================
+   Range input
+   ============================================================ */
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.10);
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--indigo);
+  cursor: pointer;
+  border: 2px solid var(--bg-app);
+  transition: box-shadow 0.15s ease;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--indigo);
+  cursor: pointer;
+  border: 2px solid var(--bg-app);
+}
+input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.3);
+}
+
+/* ============================================================
+   Date / time inputs
+   ============================================================ */
+
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"] { color-scheme: dark; }
+
+/* ============================================================
+   Code + Prose — ReactMarkdown
+   ============================================================ */
+
+pre code {
+  font-family: 'Fira Code', 'Courier New', monospace;
+  font-size: 0.82em;
+  line-height: 1.7;
+}
+
+/* Inline code */
+.prose-dark :not(pre) > code {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--border-hairline);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.85em;
+  font-family: 'Fira Code', monospace;
+  color: #c4b5fd;
+}
+
+/* Code block container */
+.prose-dark pre {
+  background: rgba(0, 0, 0, 0.5) !important;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  padding: 1rem;
+  overflow-x: auto;
+  margin: 1em 0;
+}
+
+.prose-dark a { color: var(--cyan); text-decoration-color: rgba(6,182,212,0.3); text-underline-offset: 3px; transition: color 0.15s; }
+.prose-dark a:hover { color: #67e8f9; }
+
+.prose-dark blockquote {
+  border-left: 2px solid rgba(99,102,241,0.4);
+  padding-left: 1rem;
+  color: var(--text-secondary);
+  margin-left: 0;
+  font-style: normal;
+}
+
+.prose-dark h1, .prose-dark h2, .prose-dark h3 { color: var(--text-primary); font-weight: 600; margin-top: 1.5em; margin-bottom: 0.5em; }
+.prose-dark p  { color: var(--text-secondary); line-height: 1.7; margin-bottom: 0.75em; }
+.prose-dark ul, .prose-dark ol { color: var(--text-secondary); padding-left: 1.5rem; margin-bottom: 0.75em; }
+.prose-dark li { margin-bottom: 0.25em; line-height: 1.6; }
+.prose-dark strong { color: var(--text-primary); font-weight: 600; }
+
+/* ============================================================
+   3D Flip Cards & Perspective
+   ============================================================ */
+
+.perspective-1000 {
+  perspective: 1000px;
+}
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* ============================================================
+   Selection
+   ============================================================ */
+
+::selection { background: rgba(99,102,241,0.2); color: #e8e8ff; }
+
+/* ============================================================
+   Reduced motion
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,26 @@
+fastapi>=0.110.0
+uvicorn[standard]>=0.28.0
+pydantic>=2.6.0
+pydantic-settings>=2.2.0
+sqlmodel>=0.0.16
+python-multipart>=0.0.9
+python-dotenv>=1.0.1
+httpx>=0.27.0
+numpy>=1.26.0
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
+aiofiles>=23.2.0
+Pillow>=10.2.0
+openai>=1.23.0
+azure-search-documents>=11.4.0
+azure-core>=1.29.0
+# Document processing
+# PyMuPDF 1.28+ requires Python>=3.10; >=1.23.0 works on Python 3.9+
+PyMuPDF>=1.23.0
+python-docx>=1.2.0
+python-pptx>=1.0.0
+pdfplumber>=0.11.0
+# Authentication
+bcrypt>=4.0.0
+passlib[bcrypt]>=1.7.4
+python-jose[cryptography]>=3.3.0

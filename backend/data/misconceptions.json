@@ -1,0 +1,127 @@
+{
+  "domain": "Object-Oriented Programming & Systems Design",
+  "version": "1.0.0",
+  "concepts": [
+    {
+      "id": "concept_polymorphism",
+      "name": "Dynamic Polymorphism & Method Overriding",
+      "subject": "Object-Oriented Programming",
+      "description": "Understanding runtime dynamic dispatch, virtual method tables, and how overriding differs from compile-time overloading.",
+      "default_question": "Explain how runtime polymorphism works when a Base class reference holds a Derived class object, and how it differs from method overloading."
+    },
+    {
+      "id": "concept_memory_stack_heap",
+      "name": "Stack vs Heap & Object References",
+      "subject": "Systems & Memory Architecture",
+      "description": "Differentiating automatic stack allocation (frames, local primitive variables, pointers) from dynamic heap allocation and garbage collection.",
+      "default_question": "When a new object is instantiated inside a function (e.g. Dog d = new Dog()), where is the variable 'd' stored versus the actual Dog object in memory?"
+    },
+    {
+      "id": "concept_pass_by_value",
+      "name": "Pass-by-Value vs Pass-by-Reference in OOP",
+      "subject": "Object-Oriented Programming",
+      "description": "Clarifying how languages like Java and Python pass object references by value rather than true pass-by-reference.",
+      "default_question": "If you pass an object into a method and reassign that parameter to a brand new object (e.g., param = new MyObject()), does the original caller's variable change? Why or why not?"
+    },
+    {
+      "id": "concept_interfaces_abstract",
+      "name": "Abstract Classes vs Interfaces",
+      "subject": "Object-Oriented Programming",
+      "description": "Distinguishing 'is-a' architectural inheritance with state vs 'can-do' behavioral contracts and multiple interface implementation.",
+      "default_question": "When should an engineer choose an Abstract Class over an Interface in modern system design, and can an Interface hold mutable instance fields?"
+    },
+    {
+      "id": "concept_encapsulation",
+      "name": "Encapsulation & Invariant Protection",
+      "subject": "Object-Oriented Programming",
+      "description": "Understanding that encapsulation is about bundling data with methods and maintaining internal state invariants, not just writing getters and setters.",
+      "default_question": "Is adding public getters and setters for all private fields sufficient for true encapsulation? What is the role of class invariants?"
+    },
+    {
+      "id": "concept_shallow_deep_copy",
+      "name": "Shallow Copy vs Deep Copy",
+      "subject": "Systems & Memory Architecture",
+      "description": "Understanding pointer/reference duplication versus recursive memory cloning of nested composite objects.",
+      "default_question": "What happens to internal reference members when an object undergoes a shallow copy versus a deep copy?"
+    }
+  ],
+  "misconceptions": [
+    {
+      "id": "misc_poly_compile_confusion",
+      "concept_id": "concept_polymorphism",
+      "label": "Overloading vs Overriding Equivalence Fallacy",
+      "description": "Student believes that method overloading (same name, different parameter types resolved at compile-time) is a form of runtime dynamic dispatch/polymorphism, or fails to distinguish early vs late binding.",
+      "remediation_strategy": "Highlight that overloading is purely static (compile-time) dispatch resolved by the method signature. Dynamic polymorphism requires inheritance, virtual method tables (vtable), and is resolved at runtime based on the actual object on the heap, not the variable's reference type.",
+      "common_trigger_phrases": [
+        "overloading is runtime polymorphism",
+        "overloading happens at runtime",
+        "compiler chooses overridden method at runtime",
+        "both are dynamic",
+        "overloading is dynamic dispatch"
+      ]
+    },
+    {
+      "id": "misc_stack_heap_object_storage",
+      "concept_id": "concept_memory_stack_heap",
+      "label": "Heap Object Stack Placement Fallacy",
+      "description": "Student assumes that the entire object instance lives on the stack if it was declared in a local function, or confuses the 64-bit reference address on the stack with the allocated heap payload.",
+      "remediation_strategy": "Clarify that the stack only stores the local reference variable (a memory address/pointer). The actual object header, fields, and payload are dynamically allocated on the heap managed by memory manager/GC.",
+      "common_trigger_phrases": [
+        "the whole object is stored on the stack",
+        "dog object is on the stack",
+        "heap only stores references",
+        "local objects are placed on stack memory"
+      ]
+    },
+    {
+      "id": "misc_pass_reference_reassign",
+      "concept_id": "concept_pass_by_value",
+      "label": "Pass-by-Reference Reassignment Fallacy",
+      "description": "Student believes that because object properties can be mutated inside a method, the language is 'pass-by-reference' and therefore reassigning the parameter variable will replace the caller's outer reference.",
+      "remediation_strategy": "Demonstrate the pointer-copy model: the reference value (memory address) is passed by value. Mutating the object changes heap data, but reassigning the parameter pointer only re-points the local copy, leaving the caller untouched.",
+      "common_trigger_phrases": [
+        "the caller variable gets reassigned",
+        "it changes the original reference",
+        "java is pass by reference because objects mutate",
+        "reassigning parameter reassigns caller"
+      ]
+    },
+    {
+      "id": "misc_interface_mutable_state",
+      "concept_id": "concept_interfaces_abstract",
+      "label": "Interface State Container Fallacy",
+      "description": "Student believes interfaces can maintain mutable instance state or that abstract classes cannot have constructors or concrete method implementations.",
+      "remediation_strategy": "Remind that interfaces define behavioral contracts (all fields in standard interfaces are public static final constants). Abstract classes represent partial 'is-a' implementations with mutable instance state, constructors, and access modifiers.",
+      "common_trigger_phrases": [
+        "interface can store mutable instance variables",
+        "abstract class cannot have constructors",
+        "interfaces hold instance state",
+        "abstract classes are identical to interfaces"
+      ]
+    },
+    {
+      "id": "misc_encapsulation_getter_setter",
+      "concept_id": "concept_encapsulation",
+      "label": "Getter/Setter Blind Mechanical Fallacy",
+      "description": "Student thinks encapsulation merely means making fields private and adding indiscriminate getters and setters, ignoring invariant validation and domain logic encapsulation.",
+      "remediation_strategy": "Explain that naive getters and setters often destroy encapsulation by leaking internal representations. True encapsulation guards business rules and internal invariants.",
+      "common_trigger_phrases": [
+        "encapsulation is just making getters and setters",
+        "private fields plus public getters equals encapsulation",
+        "encapsulation only hides variables"
+      ]
+    },
+    {
+      "id": "misc_shallow_copy_isolation",
+      "concept_id": "concept_shallow_deep_copy",
+      "label": "Shallow Copy Full Independence Fallacy",
+      "description": "Student assumes that creating a shallow copy produces an independent clone where mutating nested child objects in one instance will not affect the other.",
+      "remediation_strategy": "Emphasize that a shallow copy only copies field references byte-for-byte; nested mutable objects are still shared in memory. A deep copy recursively clones the entire object graph.",
+      "common_trigger_phrases": [
+        "shallow copy creates completely independent nested objects",
+        "modifying copied list will not affect original in shallow copy",
+        "shallow copy clones all sub-objects"
+      ]
+    }
+  ]
+}
