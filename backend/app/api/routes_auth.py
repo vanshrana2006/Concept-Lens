@@ -2,9 +2,10 @@
 Authentication API routes for ConceptLens AI.
 Handles student registration, login, and profile retrieval.
 """
+import re
 import uuid
 from fastapi import APIRouter, HTTPException, Depends
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 from sqlmodel import Session, select
 from app.db import get_session
 from app.models.student import Student
@@ -33,12 +34,14 @@ def register(payload: RegisterRequest, session: Session = Depends(get_session)):
     name = payload.name.strip()
     email = payload.email.strip().lower()
     
-    if not name or len(name) < 2:
-        raise HTTPException(status_code=400, detail="Name must be at least 2 characters.")
-    if not email or "@" not in email:
+    if not name or len(name) < 2 or len(name) > 100:
+        raise HTTPException(status_code=400, detail="Name must be between 2 and 100 characters.")
+    if not email or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email) or len(email) > 254:
         raise HTTPException(status_code=400, detail="Please provide a valid email address.")
     if not payload.password or len(payload.password) < 6:
         raise HTTPException(status_code=400, detail="Password must be at least 6 characters.")
+    if len(payload.password) > 128:
+        raise HTTPException(status_code=400, detail="Password must be 128 characters or fewer.")
     
     # Check if email already in use
     existing = session.exec(select(Student).where(Student.email == email)).first()

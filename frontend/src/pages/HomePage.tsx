@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowRight, MessageCircle, Trophy, FolderOpen,
@@ -26,6 +26,7 @@ function greetingOf(hour: number): string {
 
 export const HomePage: React.FC = () => {
   const { student } = useStudent();
+  const navigate = useNavigate();
   const [mastery, setMastery]         = useState<MasteryOverview | null>(null);
   const [recentQuizzes, setQuizzes]   = useState<QuizHistoryItem[]>([]);
   const [docCount, setDocCount]       = useState<number | null>(null);
@@ -94,7 +95,7 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
           <MagneticButton
-            onClick={() => (window.location.href = '/upload')}
+            onClick={() => navigate('/upload')}
             variant="primary"
             className="px-6 py-3 text-xs font-semibold whitespace-nowrap"
           >
@@ -137,7 +138,7 @@ export const HomePage: React.FC = () => {
 
             <div className="flex items-center gap-3 flex-wrap flex-shrink-0">
               <MagneticButton
-                onClick={() => (window.location.href = `/quiz?topic=${encodeURIComponent(featuredConcept.concept_name)}`)}
+                onClick={() => navigate(`/quiz?topic=${encodeURIComponent(featuredConcept.concept_name)}`)}
                 variant="primary"
                 className="px-6 py-3 text-xs font-bold"
               >
@@ -145,7 +146,7 @@ export const HomePage: React.FC = () => {
                 ENTER PRACTICE
               </MagneticButton>
               <MagneticButton
-                onClick={() => (window.location.href = `/ask?topic=${encodeURIComponent(featuredConcept.concept_name)}`)}
+                onClick={() => navigate(`/ask?topic=${encodeURIComponent(featuredConcept.concept_name)}`)}
                 variant="glass"
                 className="px-5 py-3 text-xs font-medium"
               >

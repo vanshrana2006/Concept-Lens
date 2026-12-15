@@ -1,6 +1,7 @@
+import json
 import os
 from typing import List, Union
-from pydantic import AnyHttpUrl, field_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,14 +10,13 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
     API_V1_PREFIX: str = "/api/v1"
-    
-    # CORS
+
+    # CORS — comma-separated string or JSON array; "*" is stripped in production.
     CORS_ORIGINS: List[str] = [
         "http://localhost:5173",
         "http://localhost:3000",
         "http://127.0.0.1:5173",
         "http://127.0.0.1:3000",
-        "*"
     ]
 
     # Microsoft Azure AI Foundry / OpenAI Settings
@@ -46,16 +46,18 @@ class Settings(BaseSettings):
     # Upload configuration
     MAX_FILE_SIZE_MB: int = 100
 
-    # JWT Authentication.  A value must be supplied outside local development;
-    # a predictable repository default would let someone forge student tokens.
+    # Persistent Object Storage (Vercel Blob when configured; local disk otherwise)
+    BLOB_READ_WRITE_TOKEN: str = ""
+    BLOB_ACCESS: str = "private"
+
+    # JWT Authentication. A strong random value (>= 32 chars) must be supplied in production.
     JWT_SECRET_KEY: str = ""
 
-    # AI_MODE is deliberately explicit.  Production uses Azure and never
+    # AI_MODE is deliberately explicit. Production uses Azure and never
     # substitutes invented answers when a configured service is unavailable.
-    # "local" is only useful for parser/UI development and disables AI actions.
     AI_MODE: str = "azure"
 
-    # Database
+    # Database (SQLite locally, PostgreSQL in production)
     DATABASE_URL: str = "sqlite:///./conceptlens.db"
 
     # Upload & Storage Directories
@@ -66,8 +68,50 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env"),
         env_file_encoding="utf-8",
-        extra="ignore"
+        extra="ignore",
     )
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, value: Union[str, List[str]]) -> List[str]:
+        if isinstance(value, str):
+            raw = value.strip()
+            if not raw:
+                return []
+            if raw.startswith("["):
+                parsed = json.loads(raw)
+                return [str(o).strip().rstrip("/") for o in parsed if str(o).strip()]
+            return [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+        if isinstance(value, list):
+            return [str(o).strip().rstrip("/") for o in value if str(o).strip()]
+        return []
+
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        url = (value or "").strip()
+        if url.startswith("postgres://"):
+            return "postgresql://" + url[len("postgres://"):]
+        return url or "sqlite:///./conceptlens.db"
+
+    @property
+    def is_production(self) -> bool:
+        return self.ENVIRONMENT.strip().lower() == "production"
+
+    @property
+    def allowed_cors_origins(self) -> List[str]:
+        origins = [o for o in self.CORS_ORIGINS if o]
+        if self.is_production:
+            return [o for o in origins if o != "*"]
+        return origins
+
+    @property
+    def is_blob_configured(self) -> bool:
+        return bool(self.BLOB_READ_WRITE_TOKEN.strip())
+
+    @property
+    def database_dialect(self) -> str:
+        return "postgresql" if self.DATABASE_URL.startswith("postgresql") else "sqlite"
 
     @property
     def clean_azure_openai_endpoint(self) -> str:

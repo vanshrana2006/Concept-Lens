@@ -4,8 +4,9 @@ Handles text and multimodal (image) student answer submissions.
 All routes require JWT authentication.
 """
 import os
+import re
+import tempfile
 import uuid
-import aiofiles
 from typing import Optional
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
 from pydantic import BaseModel
@@ -173,23 +174,37 @@ async def ingest_multimodal_answer(
     if not file:
         raise HTTPException(status_code=400, detail="An image file is required for multimodal submission.")
 
-    filename = file.filename or "uploaded_image.png"
-    saved_path = os.path.join(settings.UPLOAD_DIR, f"{uuid.uuid4().hex[:8]}_{filename}")
+    raw_name = os.path.basename(file.filename or "uploaded_image.png")
+    safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", raw_name)
+    ext = os.path.splitext(safe_name.lower())[1]
+    if ext not in {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff"}:
+        raise HTTPException(status_code=400, detail="Unsupported image format. Accepted: PNG, JPG, JPEG, WEBP, BMP.")
+
     file_bytes = await file.read()
+    if not file_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded image is empty.")
+    if len(file_bytes) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image is too large. Maximum size is 25 MB.")
 
-    async with aiofiles.open(saved_path, "wb") as out_file:
-        await out_file.write(file_bytes)
+    # Extract content from image using a scoped temporary file
+    with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
+        tmp.write(file_bytes)
+        saved_path = tmp.name
 
-    # Extract content from image
     try:
         extraction = content_understanding_service.process_multimodal_answer(
             file_path=saved_path,
             file_bytes=file_bytes,
-            filename=filename,
+            filename=safe_name,
             input_type=input_type
         )
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    finally:
+        try:
+            os.unlink(saved_path)
+        except Exception:
+            pass
 
     extracted_text = extraction.get("transcribed_text", "")
 
@@ -210,11 +225,13 @@ async def ingest_multimodal_answer(
             concept_id=concept_id,
             student_answer=extracted_text,
             input_type=input_type,
-            raw_content=filename,
+            raw_content=safe_name,
             custom_question=custom_question
         )
     except AIServiceUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Multimodal analysis failed. Please try again.") from exc
 
     return {
         "status": "success",

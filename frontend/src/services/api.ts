@@ -4,7 +4,8 @@
  * JWT token is automatically included via the getAuthHeaders() helper.
  */
 
-const API_BASE = '/api/v1';
+const RAW_API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+const API_BASE = RAW_API_ORIGIN ? `${RAW_API_ORIGIN}/api/v1` : '/api/v1';
 
 // ---- Auth Token Management ----
 
@@ -364,15 +365,7 @@ export const masteryApi = {
       }
     );
 
-    if (!res.ok) {
-      const detail = await res.text().catch(() => '');
-
-      throw new Error(
-        detail || 'Failed to delete topic.'
-      );
-    }
-
-    return res.json();
+    return handleResponse<{ status: string; topic_name: string }>(res);
   },
 };
 

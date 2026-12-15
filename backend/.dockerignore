@@ -1,0 +1,15 @@
+.venv
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite*
+uploads/*
+!uploads/.gitkeep
+tests
+e2e_verify.py
+full_audit.py

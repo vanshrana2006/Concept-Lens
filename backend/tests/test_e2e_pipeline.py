@@ -37,7 +37,7 @@ def test_student_id():
             id=student_id,
             name="E2E Test Student",
             email=f"{student_id}@e2e.conceptlens.internal",
-            hashed_password=hash_password("TestPassword123!")
+            password_hash=hash_password("TestPassword123!")
         ))
         session.commit()
     yield student_id

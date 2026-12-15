@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: conceptlens-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "False"
+      - key: AI_MODE
+        value: azure
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: BLOB_READ_WRITE_TOKEN
+        sync: false
+      - key: BLOB_ACCESS
+        value: private
+      - key: AZURE_OPENAI_ENDPOINT
+        sync: false
+      - key: AZURE_OPENAI_API_KEY
+        sync: false
+      - key: AZURE_OPENAI_DEPLOYMENT_NAME
+        value: gpt-5-mini
+      - key: AZURE_OPENAI_EMBEDDING_DEPLOYMENT
+        value: text-embedding-3-small
+      - key: AZURE_OPENAI_API_VERSION
+        value: "2024-06-01"
+      - key: AZURE_AI_SEARCH_ENDPOINT
+        sync: false
+      - key: AZURE_AI_SEARCH_KEY
+        sync: false
+      - key: AZURE_AI_SEARCH_INDEX_NAME
+        value: conceptlens-course-material
+      - key: AZURE_OPENAI_WHISPER_ENDPOINT
+        sync: false
+      - key: AZURE_OPENAI_WHISPER_API_KEY
+        sync: false
+      - key: AZURE_OPENAI_WHISPER_DEPLOYMENT
+        value: whisper

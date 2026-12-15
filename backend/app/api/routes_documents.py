@@ -6,22 +6,23 @@ GET /documents/{id}/status until the record reaches "ready" or "failed".
 
 Status lifecycle:  pending → processing → ready | failed
 """
+import mimetypes
 import os
 import re
 import uuid
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile, File, Form
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, UploadFile, File, Form
 from sqlmodel import Session, select
 
 from app.core.auth import get_current_student_id
 from app.core.config import settings
-from app.db import get_session
+from app.db import engine, get_session
 from app.models.document import Document
-from app.services.evidence_processor import evidence_processor, ALL_SUPPORTED_EXTENSIONS
+from app.services.evidence_processor import evidence_processor
 from app.services.rag_pipeline import rag_pipeline
+from app.services.storage_service import storage_service
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -49,33 +50,26 @@ def _process_evidence_in_background(
     document_id: str,
     file_bytes: bytes,
     filename: str,
-    save_path: str,
+    stored_filename: str,
+    storage_url: Optional[str],
     student_id: str,
-    db_url: str,
 ) -> None:
     """
     Runs in a FastAPI BackgroundTask.
-    Re-opens its own DB session (BackgroundTasks run after the response is sent).
+    Re-opens its own DB session using the shared engine.
     """
-    from sqlmodel import create_engine
-    from sqlmodel import Session as SyncSession
-
-    connect_args = {"check_same_thread": False} if "sqlite" in db_url else {}
-    bg_engine = create_engine(db_url, echo=False, connect_args=connect_args)
-
-    with SyncSession(bg_engine) as session:
+    with Session(engine) as session:
         doc = session.get(Document, document_id)
         if not doc:
             return
 
         try:
-            # Mark processing
             doc.status = "processing"
             session.add(doc)
             session.commit()
 
             extracted_text, modality, mime_type, confidence, duration_seconds = (
-                evidence_processor.process(file_bytes, filename, save_path)
+                evidence_processor.process(file_bytes, filename, "")
             )
 
             if not extracted_text.strip():
@@ -106,13 +100,7 @@ def _process_evidence_in_background(
             session.add(doc)
             session.commit()
 
-            # Clean up uploaded file on failure
-            try:
-                if os.path.exists(save_path):
-                    os.remove(save_path)
-            except Exception:
-                pass
-
+            storage_service.delete_file(stored_filename, storage_url)
             rag_pipeline.remove_student_document(
                 document_id=document_id, student_id=student_id
             )
@@ -158,6 +146,9 @@ async def upload_evidence(
 
     # Read file bytes
     file_bytes = await file.read()
+    if not file_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
     file_size_kb = len(file_bytes) / 1024
     modality_hint = evidence_processor.detect_modality(file.filename)
     size_limit_mb = _size_limit_mb(modality_hint)
@@ -168,25 +159,36 @@ async def upload_evidence(
             detail=f"File is too large. Maximum size for {modality_hint} files is {size_limit_mb} MB.",
         )
 
-    # Save file
+    # Persist file (Vercel Blob in production if configured, or local UPLOAD_DIR)
     document_id = f"doc_{uuid.uuid4().hex[:12]}"
-    safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", file.filename)
+    safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(file.filename))
     stored_filename = f"{document_id}_{safe_name}"
-    save_path = os.path.join(settings.UPLOAD_DIR, stored_filename)
-    os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+    guessed_mime = file.content_type or mimetypes.guess_type(file.filename)[0] or "application/octet-stream"
 
-    with open(save_path, "wb") as f_out:
-        f_out.write(file_bytes)
+    try:
+        storage_url = storage_service.save_file(
+            stored_filename=stored_filename,
+            file_bytes=file_bytes,
+            student_id=student_id,
+            content_type=guessed_mime,
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not store uploaded file. Please try again shortly.",
+        ) from exc
 
     # Create DB record
     file_type = ext.lstrip(".")
     doc_record = Document(
         id=document_id,
         student_id=student_id,
-        original_filename=file.filename,
+        original_filename=os.path.basename(file.filename),
         stored_filename=stored_filename,
+        storage_url=storage_url,
         file_type=file_type,
         modality=modality_hint,
+        mime_type=guessed_mime,
         file_size_kb=round(file_size_kb, 1),
         status="pending",
         subject=subject,
@@ -195,7 +197,7 @@ async def upload_evidence(
     session.commit()
     session.refresh(doc_record)
 
-    # Decide: synchronous (documents/images) vs background (audio/video)
+    # Decide: synchronous (documents/images/other) vs background (audio/video)
     is_heavy = modality_hint in ("audio", "video")
 
     if is_heavy:
@@ -204,14 +206,14 @@ async def upload_evidence(
             document_id=document_id,
             file_bytes=file_bytes,
             filename=file.filename,
-            save_path=save_path,
+            stored_filename=stored_filename,
+            storage_url=storage_url,
             student_id=student_id,
-            db_url=settings.DATABASE_URL,
         )
         return {
             "status": "pending",
             "document_id": document_id,
-            "filename": file.filename,
+            "filename": doc_record.original_filename,
             "file_type": file_type,
             "modality": modality_hint,
             "file_size_kb": round(file_size_kb, 1),
@@ -222,16 +224,15 @@ async def upload_evidence(
             ),
         }
     else:
-        # Process synchronously for documents, images, and code
         try:
             extracted_text, modality, mime_type, confidence, duration_seconds = (
-                evidence_processor.process(file_bytes, file.filename, save_path)
+                evidence_processor.process(file_bytes, file.filename, "")
             )
 
             if not extracted_text.strip():
                 raise ValueError("No content could be extracted from this file.")
 
-            title = file.filename.rsplit(".", 1)[0].replace("_", " ").replace("-", " ").title()
+            title = doc_record.original_filename.rsplit(".", 1)[0].replace("_", " ").replace("-", " ").title()
             chunk_count = rag_pipeline.index_student_document(
                 document_id=document_id,
                 student_id=student_id,
@@ -253,7 +254,7 @@ async def upload_evidence(
             return {
                 "status": "ready",
                 "document_id": document_id,
-                "filename": file.filename,
+                "filename": doc_record.original_filename,
                 "file_type": file_type,
                 "modality": modality,
                 "file_size_kb": round(file_size_kb, 1),
@@ -271,10 +272,7 @@ async def upload_evidence(
             session.add(doc_record)
             session.commit()
 
-            try:
-                os.remove(save_path)
-            except Exception:
-                pass
+            storage_service.delete_file(stored_filename, storage_url)
             rag_pipeline.remove_student_document(document_id=document_id, student_id=student_id)
 
             raise HTTPException(
@@ -347,6 +345,7 @@ def list_documents(
         ],
     }
 
+
 @router.get("/{document_id}/preview")
 def preview_document(
     document_id: str,
@@ -365,17 +364,23 @@ def preview_document(
             detail="You can only preview your own documents.",
         )
 
-    stored_path = os.path.join(settings.UPLOAD_DIR, doc.stored_filename)
+    try:
+        file_bytes = storage_service.read_file(doc.stored_filename, doc.storage_url)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Uploaded file not found.") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Unable to retrieve uploaded file.") from exc
 
-    if not os.path.isfile(stored_path):
-        raise HTTPException(status_code=404, detail="Uploaded file not found.")
-
-    return FileResponse(
-        path=stored_path,
+    safe_disp_name = re.sub(r'["\\\r\n]', "_", doc.original_filename)
+    return Response(
+        content=file_bytes,
         media_type=doc.mime_type or "application/octet-stream",
-        filename=doc.original_filename,
-        content_disposition_type="inline",
+        headers={
+            "Content-Disposition": f'inline; filename="{safe_disp_name}"',
+            "Cache-Control": "private, no-store",
+        },
     )
+
 
 @router.delete("/{document_id}")
 def delete_document(
@@ -391,13 +396,7 @@ def delete_document(
         raise HTTPException(status_code=403, detail="You can only delete your own documents.")
 
     rag_pipeline.remove_student_document(document_id=document_id, student_id=student_id)
-
-    stored_path = os.path.join(settings.UPLOAD_DIR, doc.stored_filename)
-    if os.path.exists(stored_path):
-        try:
-            os.remove(stored_path)
-        except Exception:
-            pass
+    storage_service.delete_file(doc.stored_filename, doc.storage_url)
 
     session.delete(doc)
     session.commit()

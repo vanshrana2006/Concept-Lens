@@ -83,7 +83,7 @@ def generate_intervention(
 
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to generate intervention: {str(exc)}",
+            detail="Failed to generate intervention. Please try again.",
         ) from exc
 
 

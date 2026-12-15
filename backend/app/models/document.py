@@ -15,6 +15,7 @@ class Document(SQLModel, table=True):
     student_id: str = Field(index=True, foreign_key="students.id")
     original_filename: str
     stored_filename: str
+    storage_url: Optional[str] = Field(default=None)
     file_type: str  # "pdf", "docx", "pptx", "txt", "md", "image", "audio", "video", "other"
     modality: str = Field(default="document")  # "document" | "image" | "audio" | "video" | "other"
     duration_seconds: Optional[float] = Field(default=None)

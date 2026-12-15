@@ -32,4 +32,4 @@ def evaluate_reassessment(payload: ReassessmentSubmission, student_id: str = Dep
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Evaluation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Evaluation failed. Please try again.") from e

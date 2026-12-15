@@ -33,7 +33,7 @@ def test_student():
             id=student_id,
             name="Test Student",
             email=f"{student_id}@test.conceptlens.internal",
-            hashed_password=hash_password("TestPassword123!")
+            password_hash=hash_password("TestPassword123!")
         )
         session.add(student)
         session.commit()

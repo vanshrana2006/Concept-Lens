@@ -30,9 +30,20 @@ def list_students(
     student_id: str = Depends(get_current_student_id),
     session: Session = Depends(get_session),
 ):
-    """Return only the authenticated student's profile; never enumerate accounts."""
+    """Return only the authenticated student's public profile; never expose password hashes or enumerate accounts."""
     student = session.get(Student, student_id)
-    return {"students": [student] if student else []}
+    if not student:
+        return {"students": []}
+    return {
+        "students": [
+            {
+                "id": student.id,
+                "name": student.name,
+                "email": student.email,
+                "created_at": student.created_at.isoformat(),
+            }
+        ]
+    }
 
 
 @router.post("/students")
@@ -315,39 +326,11 @@ async def upload_course_material(
     file: UploadFile = File(...),
     student_id: str = Depends(get_current_student_id),
 ):
-    """Upload a new course note (.md or .txt) and re-index the RAG pipeline."""
+    """Legacy endpoint retained only to direct callers to /documents/upload."""
     raise HTTPException(
         status_code=410,
         detail="Upload personal study material through /documents/upload.",
     )
-
-    if not (file.filename.endswith(".md") or file.filename.endswith(".txt")):
-        raise HTTPException(
-            status_code=400,
-            detail="Only .md and .txt notes supported currently.",
-        )
-
-    save_path = os.path.join(
-        settings.COURSE_MATERIAL_DIR,
-        file.filename,
-    )
-
-    contents = await file.read()
-
-    with open(save_path, "wb") as f:
-        f.write(contents)
-
-    # Re-index locally and on Azure Search if available
-    rag_pipeline._build_local_index()
-
-    if settings.is_azure_search_configured:
-        rag_pipeline.sync_to_azure_search()
-
-    return {
-        "status": "success",
-        "message": f"Successfully indexed {file.filename}",
-        "total_indexed_chunks": len(rag_pipeline.chunks),
-    }
 
 
 @router.get("/documents")

@@ -7,6 +7,7 @@ from app.models.document import Document
 from app.models.quiz import QuizSession, QuizQuestion, QuizAttempt
 from app.models.study_plan import StudyPlan, StudyPlanTask
 from app.models.rag_chunk import RAGChunk
+from app.models.topic_preference import TopicPreference
 
 __all__ = [
     "Student",
@@ -17,4 +18,5 @@ __all__ = [
     "Document",
     "QuizSession", "QuizQuestion", "QuizAttempt", "StudyPlan", "StudyPlanTask",
     "RAGChunk",
+    "TopicPreference",
 ]

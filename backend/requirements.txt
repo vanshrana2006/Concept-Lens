@@ -24,3 +24,6 @@ pdfplumber>=0.11.0
 bcrypt>=4.0.0
 passlib[bcrypt]>=1.7.4
 python-jose[cryptography]>=3.3.0
+# Production PostgreSQL & Persistent Blob Storage
+psycopg2-binary>=2.9.9
+vercel-blob>=0.6.4

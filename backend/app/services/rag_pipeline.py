@@ -214,9 +214,42 @@ class RAGPipeline:
             print(f"[RAGPipeline] Removed {removed} chunks for doc '{document_id}' from student '{student_id}'.")
         with Session(engine) as session:
             stored = session.exec(select(RAGChunk).where(RAGChunk.document_id == document_id, RAGChunk.student_id == student_id)).all()
+            chunk_ids = [chunk.id for chunk in stored]
             for chunk in stored:
                 session.delete(chunk)
             session.commit()
+
+        if settings.is_azure_search_configured and settings.AI_MODE.lower() == "azure":
+            self._delete_student_chunks_from_azure(document_id, student_id, chunk_ids)
+
+    @staticmethod
+    def _odata_escape(value: str) -> str:
+        return value.replace("'", "''")
+
+    def _delete_student_chunks_from_azure(self, document_id: str, student_id: str, chunk_ids: List[str]):
+        """Remove deleted student document chunks from Azure AI Search."""
+        try:
+            from azure.core.credentials import AzureKeyCredential
+            from azure.search.documents import SearchClient
+
+            client = SearchClient(
+                endpoint=settings.AZURE_AI_SEARCH_ENDPOINT,
+                index_name=settings.AZURE_AI_SEARCH_INDEX_NAME,
+                credential=AzureKeyCredential(settings.AZURE_AI_SEARCH_KEY),
+            )
+            if not chunk_ids:
+                safe_doc = self._odata_escape(document_id)
+                safe_stu = self._odata_escape(student_id)
+                results = client.search(
+                    search_text="*",
+                    filter=f"document_id eq '{safe_doc}' and student_id eq '{safe_stu}'",
+                    select=["doc_id"],
+                )
+                chunk_ids = [r["doc_id"] for r in results if r.get("doc_id")]
+            if chunk_ids:
+                client.delete_documents(documents=[{"doc_id": cid} for cid in chunk_ids])
+        except Exception as exc:
+            print(f"[RAGPipeline] Warning deleting Azure Search chunks for doc '{document_id}': {exc}")
 
     def load_persisted_student_chunks(self):
         """Restore student-only retrieval state from SQLite after application restart."""
@@ -489,7 +522,8 @@ class RAGPipeline:
                 # the user's natural-language query (for example "fibonacci"
                 # vs. a code function named "fib").
                 if student_id:
-                    student_filter = f"student_id eq '{student_id}'"
+                    safe_student_id = self._odata_escape(student_id)
+                    student_filter = f"student_id eq '{safe_student_id}'"
                     student_results = search_azure(student_filter)
                     if student_results:
                         return student_results
