@@ -1,0 +1,8 @@
+.git
+.venv
+backend
+docs
+frontend/node_modules
+frontend/dist
+*.db
+*.log
